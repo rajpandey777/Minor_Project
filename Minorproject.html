@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Expense Tracker</title>
+  <style>
+    :root{
+      /* Default light-mode palette (derived from base accent #310fee) */
+      --base-color: #310fee;
+      --bg1: #c8da96;
+      --bg2: #4aca64;
+      --card: #ffffff;
+      --card-border: rgba(99,130,180,0.08);
+      --accent: #310fee;
+      --accent-2: #03203b;
+      --accent-foreground: #ffffff;
+      --text-primary: #010a12;
+      --text-secondary: #234d71;
+      --muted: #010a12;
+      --muted-2: #666;
+      --danger: #ff0909;
+      --glass: rgb(238, 220, 220);
+    }
+    /* Dark theme variables (applied when <body> has class 'dark') */
+    body.dark{
+      --bg1: #06121a;
+      --bg2: #0b1620;
+      --card: #071826;
+      --card-border: rgba(255,255,255,0.04);
+      --accent: #7dd3fc;
+      --accent-2: #0b6475;
+      --accent-foreground: #081828;
+      --muted: #cfeaf5;
+      --text-primary: #e6f7ff;
+      --text-secondary: #98c7d8;
+      --muted-2: #7fa8b8;
+      --danger: #ff6b6b;
+      --glass: rgba(255,255,255,0.03);
+      color: var(--text-primary);
+    }
+    *{box-sizing:border-box}
+    body{
+      font-family:Inter,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;
+      margin:0;
+      background: linear-gradient(135deg, var(--bg1), var(--bg2));
+      color: var(--text-primary);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+    .container{max-width:1000px;margin:28px auto;padding:20px}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    h1{margin:0;font-size:20px;color:var(--accent)}
+    p.lead{margin:0;color:var(--text-secondary)}
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(250,250,250,0.95));
+      border-radius:12px;padding:16px;
+      box-shadow: 0 8px 30px rgba(46,60,80,0.08);
+      border: 1px solid var(--card-border);
+    }
+    .grid{display:grid;grid-template-columns:1fr 320px;gap:16px}
+    form .row{display:flex;gap:8px;margin-bottom:8px}
+    label{font-size:13px;color:var(--text-secondary);margin-bottom:6px;display:block}
+    input[type=text], input[type=number], input[type=date], select{
+      width:100%;padding:10px;border-radius:8px;border:1px solid var(--card-border);background:var(--glass);
+      font-size:14px;color:var(--text-primary);
+    }
+    button{padding:10px 12px;border-radius:8px;border:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:var(--accent-foreground);cursor:pointer;box-shadow:0 6px 18px rgba(43,108,176,0.12)}
+    button.ghost{background:transparent;color:var(--accent);border:1px solid rgba(43,108,176,0.12)}
+    table{width:100%;border-collapse:collapse;margin-top:10px;background:transparent}
+    th,td{padding:8px 6px;text-align:left;border-bottom:1px solid #f1f3f6;font-size:14px}
+    th{color:var(--text-secondary);font-weight:600}
+    .muted{color:var(--muted)}
+    .small{font-size:13px}
+    .summary{display:flex;flex-direction:column;gap:8px}
+    .stat{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:8px;background:linear-gradient(180deg,var(--card),var(--card));box-shadow:0 4px 12px rgba(11,22,39,0.04)}
+    .category-list{display:flex;flex-direction:column;gap:6px}
+    .pill{display:inline-block;padding:6px 10px;border-radius:999px;background:rgba(99,130,180,0.08);font-size:13px;color:var(--text-secondary)}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    .table-wrap{max-height:320px;overflow:auto}
+    .danger{background:var(--danger);color:#fff;border:0}
+    footer{margin-top:14px;text-align:center;color:var(--muted);font-size:13px}
+    @media(max-width:860px){.grid{grid-template-columns:1fr;}.container{padding:12px}}
+    /* small UI niceties */
+    .top-row{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px}
+    .logo{display:flex;align-items:center;gap:10px}
+    .logo .badge{background:linear-gradient(90deg,var(--accent),var(--accent-2));padding:8px;border-radius:8px;color:#fff;font-weight:700}
+    .muted small{color:var(--muted)}
+    /* Theme toggle button */
+    .theme-toggle{padding:8px 10px;border-radius:8px;border:1px solid rgba(43,108,176,0.12);background:transparent;color:var(--accent);cursor:pointer}
+    body.dark .theme-toggle{border-color:rgba(255,255,255,0.08);color:var(--muted);background:transparent}
+    /* Dark-mode overrides for readability */
+    body.dark{
+      background: linear-gradient(135deg, var(--bg1), var(--bg2));
+    }
+    body.dark .card{
+      background: linear-gradient(180deg, rgba(8,18,26,0.9), rgba(6,14,20,0.9));
+      border:1px solid var(--card-border);
+    }
+    body.dark h1, body.dark p.lead, body.dark .muted, body.dark .small, body.dark th, body.dark td{
+      color: var(--text-primary);
+    }
+    body.dark .muted{color:var(--text-secondary)}
+    body.dark input[type=text],
+    body.dark input[type=number],
+    body.dark input[type=date],
+    body.dark select{
+      background: var(--glass);
+      border:1px solid var(--card-border);
+      color:var(--text-primary);
+    }
+    body.dark table{color:var(--text-primary)}
+    body.dark th{color:var(--text-secondary)}
+    body.dark td{color:var(--text-primary)}
+    body.dark .stat{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));}
+    body.dark .pill{background:var(--glass);color:var(--text-primary)}
+    body.dark button{color:var(--accent-foreground)}
+
+    /* Smooth transition for modern feel */
+    body, .card, button, .pill, input, select, .badge, .stat, table, th, td{
+      transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease, box-shadow 220ms ease, transform 180ms ease;
+    }
+  </style>
+</head>
+<body>
+  <!-- PIN Lock overlay (hidden by default) -->
+  <div id="pinLockOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9999;align-items:center;justify-content:center;">
+    <div style="background:var(--card);padding:22px;border-radius:12px;max-width:420px;width:92%;box-shadow:0 10px 30px rgba(0,0,0,0.6);text-align:center;color:var(--text);">
+      <h2 style="margin-top:0;color:var(--accent)">Enter PIN to unlock</h2>
+      <input id="pinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="Enter PIN" style="width:100%;padding:10px;border-radius:8px;border:1px solid rgba(0,0,0,0.12);margin:8px 0;background:var(--glass);color:inherit;font-size:16px">
+      <div id="pinMsg" style="color:#ffbdbd;height:20px;font-size:13px;margin-bottom:8px"></div>
+      <div style="display:flex;gap:8px;justify-content:center">
+        <button id="unlockBtn" style="padding:10px 14px;border-radius:8px;border:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#fff;cursor:pointer">Unlock</button>
+        <a href="settings.html" id="pinSettingsLink" style="padding:10px 14px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.08);color:var(--text);text-decoration:none">Settings</a>
+      </div>
+    </div>
+  </div>
+  <div class="container">
+    <header>
+      <div class="logo">
+        <div class="badge">ET</div>
+        <div>
+          <h1>Expense Tracker</h1>
+          <p class="lead">Track your daily expenses — Save, View, Analyze.</p>
+        </div>
+      </div>
+      <div class="muted small">PROJECT BY : RISHURAJ PANDEY</div>
+     <div id="liveClock" class="muted small"></div>
+     <div style="display:flex;align-items:center;gap:8px">
+       <button id="themeToggle" class="theme-toggle" title="Toggle theme" aria-pressed="false">🌙 Dark</button>
+       <!-- Dynamic theme color picker -->
+       <input id="themeColorPicker" type="color" title="Pick accent color" value="#310fee" style="width:40px;height:40px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);padding:0;">
+       <button id="resetThemeBtn" class="theme-toggle" title="Reset theme" style="padding:8px 10px;border-radius:8px;border:1px solid rgba(43,108,176,0.12);background:transparent;">Reset</button>
+       <a href="analytics.html" class="ghost" title="Open analytics" style="padding:8px 10px;border-radius:8px;text-decoration:none;color:var(--accent);border:1px solid rgba(43,108,176,0.12)">Analytics</a>
+     </div>
+
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Add Expense</h3>
+        <form id="expenseForm">
+          <div class="row">
+            <div style="flex:1">
+              <label for="category">Category</label>
+              <select id="category" required>
+                <option value="Food">Food & Beverages</option>
+                <option value="Travel">Travel / Transport</option>
+                <option value="Recharge">Mobile / Data Recharge</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Fees">Fees / Education</option>
+                <option value="Rent">House Rent</option>
+                <option value="Electricity Bill">Electricity Bill</option>
+                <option value="Water Bill">Water Bill</option>
+                <option value="Gas Cylinder">Gas Cylinder</option>
+                <option value="Medical">Medical / Pharmacy</option>
+                <option value="Udhari Given">Udhari Given (Loaned)</option>
+                <option value="Udhari Taken">Udhari Taken (Borrowed)</option>
+                <option value="Entertainment">Entertainment / OTT</option>
+                <option value="Gifts">Gifts & Donations</option>
+                <option value="Investment">Savings / Investment</option>
+                <option value="Others">Others</option>
+              </select>
+            </div>
+            <div style="width:180px">
+              <label for="currency">Currency</label>
+              <select id="currency" style="width:100%;padding:6px;border-radius:6px;margin-bottom:6px">
+                <!-- Common currencies (default INR) -->
+                <option value="INR" selected>INR</option>
+                <option value="USD">USD</option>
+                <option value="EUR">EUR</option>
+                <option value="GBP">GBP</option>
+                <option value="JPY">JPY</option>
+                <option value="AUD">AUD</option>
+                <option value="CAD">CAD</option>
+                <option value="CNY">CNY</option>
+                <option value="SGD">SGD</option>
+                <option value="CHF">CHF</option>
+                <option value="HKD">HKD</option>
+                <option value="AED">AED</option>
+                <option value="SAR">SAR</option>
+                <option value="KWD">KWD</option>
+                <option value="BDT">BDT</option>
+                <option value="PKR">PKR</option>
+                <option value="LKR">LKR</option>
+                <option value="NPR">NPR</option>
+                <option value="THB">THB</option>
+                <option value="VND">VND</option>
+                <option value="MYR">MYR</option>
+                <option value="IDR">IDR</option>
+                <option value="ZAR">ZAR</option>
+                <option value="BRL">BRL</option>
+                <option value="MXN">MXN</option>
+                <option value="TRY">TRY</option>
+                <option value="RUB">RUB</option>
+                <option value="ILS">ILS</option>
+                <option value="DKK">DKK</option>
+                <option value="SEK">SEK</option>
+                <option value="NOK">NOK</option>
+                <option value="PLN">PLN</option>
+                <option value="CZK">CZK</option>
+                <option value="HUF">HUF</option>
+                <option value="EGP">EGP</option>
+                <option value="KZT">KZT</option>
+                <option value="KES">KES</option>
+                <option value="NGN">NGN</option>
+                <option value="GHS">GHS</option>
+                <option value="UAH">UAH</option>
+                <option value="CLP">CLP</option>
+                <option value="COP">COP</option>
+                <option value="PEN">PEN</option>
+                <option value="ARS">ARS</option>
+                <option value="TWD">TWD</option>
+                <option value="KRW">KRW</option>
+                <option value="BHD">BHD</option>
+                <option value="OMR">OMR</option>
+                <option value="QAR">QAR</option>
+              </select>
+              <label for="amount">Amount</label>
+              <input id="amount" type="number" min="0" step="0.01" required>
+            </div>
+          </div>
+
+          <div class="row">
+            <div style="flex:1">
+              <label for="note">Note (optional)</label>
+              <input id="note" type="text" placeholder="e.g., lunch, borrowed, loaned, rent, food, etc">
+            </div>
+            <div style="width:160px">
+              <label for="date">Date</label>
+              <input id="date" type="date" required>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button type="submit">Add Expense</button>
+            <button id="clearForm" type="button" class="ghost">Clear</button>
+            <button id="exportCSV" type="button" class="ghost">Export CSV</button>
+          </div>
+        </form>
+
+        <hr style="margin:12px 0">
+
+        <div class="table-wrap">
+          <table id="expensesTable">
+            <thead>
+              <tr><th>Date</th><th>Category</th><th>Note</th><th>Amount</th><th>Action</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <aside class="card">
+        <h3>Summary</h3>
+        <div class="summary">
+          <div class="stat">
+            <div>
+              <div class="muted small">Total Expenses</div>
+              <div id="totalAmount" style="font-weight:600;font-size:18px">₹ 0.00</div>
+            </div>
+            <div class="pill small" id="count">0 items</div>
+          </div>
+
+          <div>
+            <label class="muted small">Filter by month</label>
+            <select id="monthFilter">
+              <option value="all">All</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="muted small">Spending by Category</label>
+            <div id="categorySummary" class="category-list"></div>
+          </div>
+
+          <div style="display:flex;gap:8px;align-items:center;justify-content:space-between">
+            <button id="clearAll" class="danger">Clear All</button>
+            <button id="loadSample" class="ghost">Load Sample</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="muted small">Data saved locally in your browser (localStorage). No server involved.</footer>
+  </div>
+
+  <script src="theme.js"></script>
+  <script>
+    // Simple Expense Tracker using localStorage
+    const STORAGE_KEY = 'exp_tracker_v1';
+
+    // DOM
+    const expenseForm = document.getElementById('expenseForm');
+    const categoryEl = document.getElementById('category');
+    const amountEl = document.getElementById('amount');
+    const noteEl = document.getElementById('note');
+    const dateEl = document.getElementById('date');
+    const expensesTableBody = document.querySelector('#expensesTable tbody');
+    const totalAmountEl = document.getElementById('totalAmount');
+    const countEl = document.getElementById('count');
+    const monthFilter = document.getElementById('monthFilter');
+    const categorySummary = document.getElementById('categorySummary');
+
+    // initialize date with today
+    dateEl.value = new Date().toISOString().slice(0,10);
+
+    // Load expenses from localStorage
+    function loadExpenses(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch(e){
+        console.error('Could not parse storage', e);
+        return [];
+      }
+    }
+
+    function saveExpenses(list){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      // Notify other tabs/pages that expenses changed
+      try{ localStorage.setItem('exp_tracker_last_update', Date.now().toString()); }catch(e){}
+    }
+
+    // --- Currency conversion helpers ---
+    const RATES_KEY = 'fx_rates_v1'; // { rates: {...}, ts: 123456 }
+    const RATES_TTL = 1000 * 60 * 60 * 24; // 24 hours
+
+    async function fetchRates(){
+      try{
+        // Fetch rates with USD as base so we can compute INR per currency robustly
+        const res = await fetch('https://api.exchangerate.host/latest?base=USD');
+        if(!res.ok) throw new Error('Rate fetch failed');
+        const j = await res.json();
+        const payload = { rates: j.rates || {}, ts: Date.now() };
+        localStorage.setItem(RATES_KEY, JSON.stringify(payload));
+        return payload.rates;
+      }catch(e){
+        console.error('Could not fetch rates', e);
+        return null;
+      }
+    }
+
+    function getCachedRates(){
+      try{
+        const raw = localStorage.getItem(RATES_KEY);
+        if(!raw) return null;
+        const p = JSON.parse(raw);
+        if(!p.ts || !p.rates) return null;
+        if(Date.now() - p.ts > RATES_TTL) return null; // expired
+        return p.rates;
+      }catch(e){ return null; }
+    }
+
+    async function ensureRates(){
+      const cached = getCachedRates();
+      if(cached) return cached;
+      const fetched = await fetchRates();
+      return fetched || {};
+    }
+
+    // Convert amount in given currency to INR (number). Uses cached rates or fetches them.
+    // If rates not available and currency is INR, returns original amount.
+    async function convertToINR(amount, currency){
+      if(!currency || currency === 'INR') return Number(amount);
+      // Try cached rates first
+      const rates = getCachedRates() || await ensureRates();
+      // We fetched with base=USD so rates['INR'] is INR per 1 USD and rates[currency] is currency per 1 USD
+      const rCur = rates && rates[currency];
+      const rINR = rates && rates['INR'];
+      if(rCur && rINR){
+        // 1 currency = (1 / rCur) USD; 1 USD = rINR INR => 1 currency = rINR / rCur INR
+        const inr = Number(amount) * (Number(rINR) / Number(rCur));
+        return inr;
+      }
+      // fallback: try live convert endpoint which returns INR per 1 currency
+      try{
+        const res = await fetch(`https://api.exchangerate.host/convert?from=${encodeURIComponent(currency)}&to=INR&amount=${encodeURIComponent(amount)}`);
+        if(res.ok){
+          const j = await res.json();
+          if(j && typeof j.result === 'number'){
+            return Number(j.result);
+          }
+        }
+      }catch(e){ console.error('convert fallback failed', e); }
+      // last resort: assume input is INR (no conversion)
+      return Number(amount);
+    }
+
+    function addExpense(exp){
+      const list = loadExpenses();
+      list.push(exp);
+      saveExpenses(list);
+      render();
+    }
+
+    function deleteExpense(index){
+      const list = loadExpenses();
+      list.splice(index,1);
+      saveExpenses(list);
+      render();
+    }
+
+    function clearAll(){
+      if(confirm('Are you sure you want to delete all expenses?')){
+        localStorage.removeItem(STORAGE_KEY);
+        render();
+      }
+    }
+
+    function exportCSV(){
+      const list = loadExpenses();
+      if(!list.length){ alert('No expenses to export'); return; }
+      const header = ['Date','Category','Note','Original Amount','Currency','Amount (INR)'];
+      const rows = list.map(e => {
+        const orig = e.originalAmount != null ? e.originalAmount : e.amount;
+        const cur = e.currency || 'INR';
+        const inr = e.amountInINR != null ? e.amountInINR : (e.amount || 0);
+        return [e.date,e.category,`"${(e.note||'').replace(/"/g,'""') }"`,orig,cur,inr.toFixed(2)];
+      });
+      const csv = [header.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csv], {type:'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'expenses.csv'; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function loadSample(){
+      // sample uses INR as currency for simplicity
+      const sample = [
+        {date:'2025-10-26', category:'Food', note:'Lunch', originalAmount:120, currency:'INR', amountInINR:120},
+        {date:'2025-10-27', category:'Travel', note:'Bus', originalAmount:40, currency:'INR', amountInINR:40},
+        {date:'2025-09-05', category:'Shopping', note:'Shirt', originalAmount:799.5, currency:'INR', amountInINR:799.5},
+        {date:'2025-10-01', category:'Recharge', note:'Data pack', originalAmount:149, currency:'INR', amountInINR:149},
+        {date:'2025-10-03', category:'Fees', note:'College fee', originalAmount:2000, currency:'INR', amountInINR:2000},
+        {date:'2025-09-29', category:'Rent', note:'Hostel rent', originalAmount:3500, currency:'INR', amountInINR:3500}
+      ];
+      saveExpenses(sample);
+      render();
+
+    }
+
+    function formatCurrency(num){
+      return '₹ ' + Number(num).toFixed(2);
+    }
+
+    function buildMonthOptions(list){
+      const months = new Set();
+      list.forEach(e => {
+        const m = e.date.slice(0,7); // YYYY-MM
+        months.add(m);
+      });
+      // clear
+      monthFilter.innerHTML = '<option value="all">All</option>';
+      Array.from(months).sort((a,b)=>b.localeCompare(a)).forEach(m=>{
+        const opt = document.createElement('option'); opt.value = m; opt.textContent = m; monthFilter.appendChild(opt);
+      });
+    }
+
+    function render(){
+      const list = loadExpenses();
+      const filter = monthFilter.value || 'all';
+      const visible = filter === 'all' ? list : list.filter(e => e.date.slice(0,7) === filter);
+
+      // table
+      expensesTableBody.innerHTML = '';
+      visible.forEach((e,i) => {
+        const tr = document.createElement('tr');
+        const orig = e.originalAmount != null ? e.originalAmount : e.amount;
+        const cur = e.currency || 'INR';
+        const inr = Number(e.amountInINR != null ? e.amountInINR : (e.amount || 0));
+        const amountHtml = orig != null ? `${orig} ${cur} (${formatCurrency(inr)})` : formatCurrency(inr);
+        tr.innerHTML = `<td class="small">${e.date}</td>
+                        <td>${e.category}</td>
+                        <td class="muted small">${e.note||''}</td>
+                        <td>${amountHtml}</td>
+                        <td><button data-index="${i}" class="ghost">Delete</button></td>`;
+        // delete should map to actual index in full list -> compute
+        const globalIndex = list.indexOf(e);
+        const delBtn = tr.querySelector('button');
+        delBtn.addEventListener('click', ()=>{ if(confirm('Delete this record?')) deleteExpense(globalIndex); });
+        expensesTableBody.appendChild(tr);
+      });
+
+      // totals
+      const total = visible.reduce((s, x) => s + Number(x.amountInINR != null ? x.amountInINR : (x.amount || 0)), 0);
+      totalAmountEl.textContent = formatCurrency(total);
+      countEl.textContent = `${visible.length} items`;
+
+      // category summary (based on visible)
+      const catMap = {};
+      visible.forEach(e=>{ catMap[e.category] = (catMap[e.category]||0) + Number(e.amountInINR != null ? e.amountInINR : (e.amount || 0)); });
+      categorySummary.innerHTML = '';
+      Object.keys(catMap).sort((a,b)=>catMap[b]-catMap[a]).forEach(cat=>{
+        const div = document.createElement('div'); div.className = 'stat';
+        div.innerHTML = `<div><div class="muted small">${cat}</div><div style="font-weight:600">${formatCurrency(catMap[cat])}</div></div><div class="pill small">${Math.round((catMap[cat]/(total||1))*100)}%</div>`;
+        categorySummary.appendChild(div);
+      });
+
+      // month options
+      buildMonthOptions(list);
+    }
+
+    // Form submit (now converts to INR and stores original currency)
+    expenseForm.addEventListener('submit', async (ev)=>{
+      ev.preventDefault();
+      const category = categoryEl.value.trim();
+      const amount = parseFloat(amountEl.value);
+      const currencyEl = document.getElementById('currency');
+      const currency = currencyEl ? currencyEl.value : 'INR';
+      const note = noteEl.value.trim();
+      const date = dateEl.value;
+      if(!category || isNaN(amount) || !date){ alert('Please fill required fields'); return; }
+      // convert to INR
+      const converted = await convertToINR(amount, currency);
+      const item = { category, note, date, originalAmount: Number(amount), currency, amountInINR: Number(converted) };
+      addExpense(item);
+      expenseForm.reset();
+      dateEl.value = new Date().toISOString().slice(0,10);
+    });
+
+    document.getElementById('clearForm').addEventListener('click', ()=>{ expenseForm.reset(); dateEl.value = new Date().toISOString().slice(0,10); });
+    document.getElementById('exportCSV').addEventListener('click', exportCSV);
+    document.getElementById('clearAll').addEventListener('click', clearAll);
+    document.getElementById('loadSample').addEventListener('click', ()=>{ if(confirm('Load sample data? This will overwrite existing data.')) loadSample(); });
+    monthFilter.addEventListener('change', render);
+
+    // initial render
+    // ensure exchange rates before first render 👍
+(async () => {
+  await ensureRates();
+  render();
+})();
+
+    // Live Clock
+function updateClock(){
+  const now = new Date();
+  const options = {
+    hour: '2-digit', minute:'2-digit', second:'2-digit',
+    day:'2-digit', month:'short', year:'numeric'
+  };
+  document.getElementById('liveClock').textContent = 
+    now.toLocaleString('en-IN', options);
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+  </script>
+  <script>
+    // Theme handling: use shared ThemeManager
+    const themeToggle = document.getElementById('themeToggle');
+    const colorPicker = document.getElementById('themeColorPicker');
+    const resetThemeBtn = document.getElementById('resetThemeBtn');
+
+    themeToggle.addEventListener('click', () => {
+      ThemeManager.toggleThemeMode();
+    });
+
+    colorPicker.addEventListener('input', (e) => {
+      ThemeManager.applyThemeColor(e.target.value, true);
+    });
+
+    resetThemeBtn.addEventListener('click', () => {
+      ThemeManager.resetTheme();
+      ThemeManager.updateColorPickerUI(colorPicker);
+    });
+
+    // Initialize theme on page load
+    ThemeManager.init();
+    ThemeManager.watchStorageChanges();
+    ThemeManager.updateColorPickerUI(colorPicker);
+
+    // Warm-up: ensure we have rates cached (non-blocking)
+    ensureRates().catch(()=>{});
+  </script>
+  <script>
+    // PIN lock: uses sha-256 hash stored in localStorage under 'app_pin'
+    const PIN_KEY = 'app_pin';
+    const pinOverlay = document.getElementById('pinLockOverlay');
+    const pinInput = document.getElementById('pinInput');
+    const unlockBtn = document.getElementById('unlockBtn');
+    const pinMsg = document.getElementById('pinMsg');
+
+    async function sha256(text){
+      const enc = new TextEncoder();
+      const data = enc.encode(text);
+      const hash = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join('');
+    }
+
+    function hasPin(){ return !!localStorage.getItem(PIN_KEY); }
+
+    async function checkPinOnLoad(){
+      if(hasPin()){
+        pinOverlay.style.display = 'flex';
+        // try to focus input
+        setTimeout(()=>pinInput.focus(),200);
+      } else {
+        pinOverlay.style.display = 'none';
+      }
+    }
+
+    unlockBtn.addEventListener('click', async ()=>{
+      pinMsg.textContent = '';
+      const entered = (pinInput.value||'').trim();
+      if(!entered){ pinMsg.textContent = 'Enter PIN'; return; }
+      const stored = localStorage.getItem(PIN_KEY);
+      if(!stored){ pinMsg.textContent = 'No PIN set'; pinOverlay.style.display='none'; return; }
+      const h = await sha256(entered);
+      if(h === stored){
+        pinInput.value = '';
+        pinOverlay.style.display = 'none';
+      } else {
+        pinMsg.textContent = 'Incorrect PIN';
+        pinInput.value = '';
+        pinInput.focus();
+      }
+    });
+
+    // Also allow Enter key
+    pinInput.addEventListener('keydown', (e)=>{ if(e.key === 'Enter'){ unlockBtn.click(); } });
+
+    // If overlay present, ensure theme applied so contrast is correct
+    checkPinOnLoad();
+  </script>
+</body>
+</html>

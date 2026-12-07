@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Analytics - Expense Tracker</title>
+  <style>
+    :root{
+      --base-color: #310fee;
+      --bg1: #c8da96;
+      --bg2: #4aca64;
+      --card: #ffffff;
+      --card-border: rgba(99,130,180,0.08);
+      --accent: #310fee;
+      --accent-2: #03203b;
+      --accent-foreground: #ffffff;
+      --text-primary: #010a12;
+      --text-secondary: #234d71;
+      --muted: #010a12;
+      --muted-2: #666;
+      --danger: #ff0909;
+      --glass: rgb(238, 220, 220);
+    }
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Arial;margin:0;background:linear-gradient(135deg,var(--bg1),var(--bg2));color:var(--text-primary);transition:background-color 220ms ease, color 220ms ease}
+    .container{max-width:900px;margin:32px auto;padding:18px}
+    .card{background:linear-gradient(180deg,var(--card),var(--card));padding:16px;border-radius:12px;border:1px solid var(--card-border);transition:background-color 220ms ease, border-color 220ms ease}
+    h1{margin:0 0 6px 0;color:var(--accent);transition:color 220ms ease}
+    .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .muted{color:var(--text-secondary);transition:color 220ms ease}
+    .actions{display:flex;gap:8px}
+    .ghost{background:transparent;border:1px solid rgba(43,108,176,0.12);padding:8px 10px;border-radius:8px;color:var(--accent);text-decoration:none;cursor:pointer;transition:color 220ms ease, border-color 220ms ease}
+    canvas{max-width:100%}
+    .alert{padding:12px;border-radius:8px;margin-bottom:12px;transition:background-color 220ms ease, border-color 220ms ease}
+    .alert.up{background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.18);color:#14532d}
+    .alert.down{background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.16);color:#7f1d1d}
+    .stat{background:var(--card);padding:10px;border-radius:8px;transition:background-color 220ms ease, color 220ms ease}
+    /* dark theme support */
+    body.dark{
+      --bg1: #06121a;
+      --bg2: #0b1620;
+      --card: #071826;
+      --card-border: rgba(255,255,255,0.04);
+      --accent: #7dd3fc;
+      --accent-2: #0b6475;
+      --accent-foreground: #081828;
+      --text-primary: #e6f7ff;
+      --text-secondary: #98c7d8;
+      --muted: #cfeaf5;
+      --muted-2: #7fa8b8;
+      --danger: #ff6b6b;
+      --glass: rgba(255,255,255,0.03);
+      color: var(--text-primary);
+      background:linear-gradient(135deg,var(--bg1),var(--bg2));
+    }
+    body.dark .ghost{border-color:rgba(255,255,255,0.06);color:var(--text-secondary)}
+  </style>
+</head>
+<body>
+  <!-- PIN Lock overlay -->
+  <div id="pinLockOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9999;align-items:center;justify-content:center;">
+    <div style="background:var(--bg1);padding:22px;border-radius:12px;max-width:420px;width:92%;box-shadow:0 10px 30px rgba(0,0,0,0.6);text-align:center;color:inherit;">
+      <h2 style="margin-top:0;color:var(--accent)">Enter PIN to unlock</h2>
+      <input id="pinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="Enter PIN" style="width:100%;padding:10px;border-radius:8px;border:1px solid rgba(0,0,0,0.12);margin:8px 0;background:rgba(255,255,255,0.03);color:inherit;font-size:16px">
+      <div id="pinMsg" style="color:#ffbdbd;height:20px;font-size:13px;margin-bottom:8px"></div>
+      <div style="display:flex;gap:8px;justify-content:center">
+        <button id="unlockBtn" style="padding:10px 14px;border-radius:8px;border:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#fff;cursor:pointer">Unlock</button>
+        <a href="settings.html" id="pinSettingsLink" style="padding:10px 14px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.08);color:inherit;text-decoration:none">Settings</a>
+      </div>
+    </div>
+  </div>
+  <div class="container">
+    <div class="top">
+      <div>
+        <h1>Analytics</h1>
+        <div class="muted small">Category pie & weekly analysis</div>
+      </div>
+      <div class="actions">
+        <a href="Minorproject.html" class="ghost">Back</a>
+        <input id="themeColorPicker" type="color" title="Pick accent color" value="#310fee" style="width:40px;height:40px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);padding:0;">
+        <button id="resetThemeBtn" class="ghost" title="Reset theme">Reset</button>
+        <button id="themeToggle" class="ghost">Toggle Theme</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+      <div style="flex:1;min-width:260px">
+        <div id="weeklyAlert" class="card"></div>
+      </div>
+      <div style="width:320px;min-width:260px">
+        <div class="card">
+          <h3>Insights</h3>
+          <div id="insightsList" style="display:flex;flex-direction:column;gap:8px"></div>
+          <div style="margin-top:8px">
+            <label class="muted small">Period</label>
+            <select id="insightPeriod" style="width:100%;padding:6px;border-radius:6px;margin-top:6px">
+              <option value="month">This Month</option>
+              <option value="week">Last 7 Days</option>
+            </select>
+          </div>
+          <div style="margin-top:8px">
+            <label class="muted small">Monthly Savings Goal (₹)</label>
+            <input id="monthlyGoal" type="number" placeholder="e.g., 5000" style="width:100%;padding:8px;margin-top:6px;border-radius:6px;border:1px solid rgba(0,0,0,0.06)">
+            <div style="display:flex;gap:8px;margin-top:8px"><button id="saveGoal" class="ghost">Save Goal</button><button id="clearGoal" class="ghost">Clear</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Spending by Category</h3>
+      <div id="chartWrap" style="height:360px">
+        <canvas id="pieChart" width="600" height="360"></canvas>
+      </div>
+      <div id="noData" class="muted small" style="margin-top:10px;display:none">No expenses yet. Add some on the main page to see analytics.</div>
+    </div>
+  </div>
+
+  <!-- Chart.js from CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Shared Theme Manager -->
+  <script src="theme.js"></script>
+  <script>
+    // Initialize theme immediately so CSS variables are applied before rendering
+    if(window.ThemeManager){
+      ThemeManager.init();
+      ThemeManager.watchStorageChanges();
+      const cp = document.getElementById('themeColorPicker');
+      ThemeManager.updateColorPickerUI(cp);
+
+      // wire up header theme controls
+      const themeToggle = document.getElementById('themeToggle');
+      const colorPicker = cp;
+      const resetThemeBtn = document.getElementById('resetThemeBtn');
+
+      themeToggle && themeToggle.addEventListener('click', () => { ThemeManager.toggleThemeMode(); });
+      colorPicker && colorPicker.addEventListener('input', (e) => { ThemeManager.applyThemeColor(e.target.value, true); });
+      resetThemeBtn && resetThemeBtn.addEventListener('click', () => { ThemeManager.resetTheme(); ThemeManager.updateColorPickerUI(colorPicker); });
+    }
+    const STORAGE_KEY = 'exp_tracker_v1';
+    const data = (()=>{ try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]'); }catch(e){return []} })();
+
+  // aggregate by category (use INR converted amount if available)
+  const catMap = {};
+  data.forEach(item=>{ const inr = Number(item.amountInINR != null ? item.amountInINR : (item.amount || 0)); catMap[item.category] = (catMap[item.category]||0) + inr; });
+    const labels = Object.keys(catMap);
+    const values = labels.map(l=>catMap[l]);
+
+    // pie chart or no-data message
+    const noDataEl = document.getElementById('noData');
+    if(!labels.length){
+      document.getElementById('chartWrap').style.display = 'none';
+      noDataEl.style.display = 'block';
+    } else {
+      noDataEl.style.display = 'none';
+      const ctx = document.getElementById('pieChart').getContext('2d');
+      const pie = new Chart(ctx, {
+        type: 'pie',
+        data: { labels, datasets:[{ data: values, backgroundColor: [ '#60a5fa','#34d399','#f472b6','#f59e0b','#a78bfa','#fb7185','#38bdf8','#f97316' ] }] },
+        options:{responsive:true,maintainAspectRatio:false}
+      });
+    }
+
+    // ------------------ Insights ------------------
+    const insightsList = document.getElementById('insightsList');
+    const insightPeriodEl = document.getElementById('insightPeriod');
+    const monthlyGoalInput = document.getElementById('monthlyGoal');
+    const saveGoalBtn = document.getElementById('saveGoal');
+    const clearGoalBtn = document.getElementById('clearGoal');
+    const GOAL_KEY = 'exp_tracker_monthly_goal_inr';
+
+    function loadGoal(){ const v = localStorage.getItem(GOAL_KEY); return v ? Number(v) : null; }
+    function saveGoal(v){ if(v==null){ localStorage.removeItem(GOAL_KEY); } else localStorage.setItem(GOAL_KEY, String(Number(v))); }
+    // populate saved goal
+    const curGoal = loadGoal(); if(curGoal) monthlyGoalInput.value = curGoal;
+
+    function formatPct(v){ return (v*100).toFixed(0) + '%'; }
+
+    function computeInsights(data){
+      // data: array of expenses, use amountInINR if present else amount
+      const now = new Date();
+      const period = insightPeriodEl.value || 'month';
+      // determine current period range
+      let startCurrent, endCurrent;
+      if(period === 'week'){
+        endCurrent = new Date(now.getFullYear(), now.getMonth(), now.getDate()+1);
+        startCurrent = new Date(endCurrent - 7*24*60*60*1000);
+      } else {
+        // month: current month
+        startCurrent = new Date(now.getFullYear(), now.getMonth(), 1);
+        endCurrent = new Date(now.getFullYear(), now.getMonth()+1, 1);
+      }
+      const startPrev = new Date(startCurrent - (endCurrent - startCurrent));
+      const endPrev = startCurrent;
+
+      const inRange = (d, s, e) => { const dt = new Date(d+'T00:00:00'); return dt >= s && dt < e; };
+
+      // sums
+      const sumCurrent = {};
+      const sumPrev = {};
+      const dayMap = {}; // day-of-week sums for week
+
+      data.forEach(item => {
+        const inr = Number(item.amountInINR != null ? item.amountInINR : (item.amount || 0));
+        if(inRange(item.date, startCurrent, endCurrent)){
+          sumCurrent[item.category] = (sumCurrent[item.category] || 0) + inr;
+          if(period === 'week'){
+            const dt = new Date(item.date + 'T00:00:00');
+            const day = dt.toLocaleDateString('en-US',{weekday:'short'});
+            dayMap[day] = (dayMap[day]||0) + inr;
+          }
+        }
+        if(inRange(item.date, startPrev, endPrev)){
+          sumPrev[item.category] = (sumPrev[item.category] || 0) + inr;
+        }
+      });
+
+      // 1. Highest spending category
+      const highestCat = Object.keys(sumCurrent).sort((a,b)=>sumCurrent[b]-sumCurrent[a])[0] || null;
+
+      // 2. Alerts if category increases vs prev
+      const increases = [];
+      Object.keys(sumCurrent).forEach(cat=>{
+        const cur = sumCurrent[cat]||0; const prev = sumPrev[cat]||0;
+        if(cur > prev){ increases.push({cat,cur,prev,percent: prev?((cur-prev)/prev):1}); }
+      });
+
+      // 3. Weekly trend: highest spending day
+      let highestDay = null; if(Object.keys(dayMap).length){ highestDay = Object.keys(dayMap).sort((a,b)=>dayMap[b]-dayMap[a])[0]; }
+
+      // 4. Suggest savings: suggest 10% reduction in highest category
+      let potentialSave = 0; if(highestCat){ potentialSave = (sumCurrent[highestCat]||0) * 0.10; }
+
+      // 5. Progress vs monthly goal
+      const monthlyGoal = loadGoal();
+      // total this month
+      const totalThisMonth = Object.values(sumCurrent).reduce((s,x)=>s+x,0);
+      const goalProgress = monthlyGoal ? {goal: monthlyGoal, spent: totalThisMonth, pct: Math.min(1, totalThisMonth/monthlyGoal)} : null;
+
+      // 6. Positive insights: saved more this week vs last week
+      // compute last week sums
+      const thisWeekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()+1 - 7);
+      const thisWeekEnd = new Date(thisWeekStart.getTime() + 7*24*60*60*1000);
+      const prevWeekStart = new Date(thisWeekStart.getTime() - 7*24*60*60*1000);
+      const prevWeekEnd = thisWeekStart;
+      const sumRange = (s,e) => data.reduce((acc,it)=>{ const dt=new Date(it.date+'T00:00:00'); if(dt>=s && dt<e) return acc + Number(it.amountInINR != null ? it.amountInINR : (it.amount || 0)); return acc; },0);
+      const sumThisWeek = sumRange(thisWeekStart, thisWeekEnd);
+      const sumPrevWeek = sumRange(prevWeekStart, prevWeekEnd);
+
+      const positive = sumThisWeek < sumPrevWeek;
+
+      return { highestCat, increases, highestDay, potentialSave, goalProgress, positive, totalThisMonth, sumThisWeek, sumPrevWeek };
+    }
+
+    function renderInsights(){
+      const data = (()=>{ try{ return JSON.parse(localStorage.getItem('exp_tracker_v1')||'[]'); }catch(e){return []} })();
+      const ins = computeInsights(data);
+      insightsList.innerHTML = '';
+
+      // Highest spending
+      if(ins.highestCat){
+        const el = document.createElement('div'); el.className='stat';
+        el.innerHTML = `🔥 <strong>Top category:</strong> ${ins.highestCat} — ${formatCurrency((ins.potentialSave? (ins.totalThisMonth? (ins.potentialSave/0.10):0):0))}`;
+        // show current spend
+        const cur = (()=>{ const d=JSON.parse(localStorage.getItem('exp_tracker_v1')||'[]'); return null; })();
+        const txt = `You spent ${formatCurrency((ins.totalThisMonth?ins.totalThisMonth:0))} this period; consider reducing ${ins.highestCat}.`;
+        el.innerHTML = `🔥 <strong>Top category:</strong> ${ins.highestCat} — ${txt}`;
+        insightsList.appendChild(el);
+      } else {
+        const el = document.createElement('div'); el.className='stat'; el.textContent = '— No expenses in this period'; insightsList.appendChild(el);
+      }
+
+      // Increases alerts
+      if(ins.increases.length){
+        ins.increases.slice(0,3).forEach(it=>{
+          const d = document.createElement('div'); d.className='stat';
+          d.innerHTML = `⚠️ <strong>${it.cat}</strong> increased by ${Math.round(it.percent*100)}% (${formatCurrency(it.prev)} → ${formatCurrency(it.cur)})`;
+          insightsList.appendChild(d);
+        });
+      }
+
+      // Highest day
+      if(ins.highestDay){ const d=document.createElement('div'); d.className='stat'; d.innerHTML = `📈 <strong>Highest day:</strong> ${ins.highestDay}`; insightsList.appendChild(d); }
+
+      // Suggest savings
+      if(ins.potentialSave && ins.potentialSave>0){ const d=document.createElement('div'); d.className='stat'; d.innerHTML = `💡 <strong>Potential saving:</strong> Save ~${formatCurrency(ins.potentialSave)} by reducing spending in top category by 10%`; insightsList.appendChild(d); }
+
+      // Goal progress
+      if(ins.goalProgress){ const d=document.createElement('div'); d.className='stat'; d.innerHTML = `🎯 <strong>Goal progress:</strong> ${formatCurrency(ins.goalProgress.spent)} / ${formatCurrency(ins.goalProgress.goal)} (${Math.round(ins.goalProgress.pct*100)}%)`; insightsList.appendChild(d); }
+
+      // Positive insight
+      if(ins.positive){ const d=document.createElement('div'); d.className='stat'; d.innerHTML = `👍 You saved ${formatCurrency(ins.sumPrevWeek - ins.sumThisWeek)} this week vs last week`; insightsList.appendChild(d); }
+    }
+
+    // wire goal save/clear
+    saveGoalBtn.addEventListener('click', ()=>{ const v = Number(monthlyGoalInput.value||0); if(v>0){ saveGoal(v); renderInsights(); alert('Goal saved'); } else { alert('Enter a positive number'); } });
+    clearGoalBtn.addEventListener('click', ()=>{ saveGoal(null); monthlyGoalInput.value=''; renderInsights(); alert('Goal cleared'); });
+
+    // auto-update when storage changes
+    window.addEventListener('storage', (e)=>{ if(e.key === 'exp_tracker_last_update' || e.key === 'exp_tracker_v1'){ refreshAll(); } if(e.key===GOAL_KEY){ renderInsights(); } });
+
+    function refreshAll(){
+      // reload data & chart & insights
+      locationDataReload();
+    }
+
+    // helper to reload chart and insights
+    function locationDataReload(){
+      const newData = (()=>{ try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]'); }catch(e){return []} })();
+      // rebuild chart data
+      // reuse labels/values computation
+      const catMap2 = {};
+      newData.forEach(item=>{ const inr = Number(item.amountInINR != null ? item.amountInINR : (item.amount || 0)); catMap2[item.category] = (catMap2[item.category]||0) + inr; });
+      const labels2 = Object.keys(catMap2);
+      const values2 = labels2.map(l=>catMap2[l]);
+      if(labels2.length){
+        document.getElementById('chartWrap').style.display='block'; document.getElementById('noData').style.display='none';
+        try{ pie.destroy(); }catch(e){}
+        const ctx2 = document.getElementById('pieChart').getContext('2d');
+        window.pie = new Chart(ctx2, { type:'pie', data:{ labels:labels2, datasets:[{ data:values2, backgroundColor: [ '#60a5fa','#34d399','#f472b6','#f59e0b','#a78bfa','#fb7185','#38bdf8','#f97316' ] }] }, options:{responsive:true,maintainAspectRatio:false} });
+      } else { document.getElementById('chartWrap').style.display='none'; document.getElementById('noData').style.display='block'; }
+      renderInsights();
+    }
+
+    // initial insights render
+    renderInsights();
+
+    // weekly analysis: compare sum of last 7 days vs previous 7 days
+    function parseDate(d){ return new Date(d + 'T00:00:00'); }
+    const today = new Date();
+    const oneDay = 24*60*60*1000;
+  function sumInRange(start, end){ return data.reduce((s,it)=>{ const dt = parseDate(it.date); if(dt >= start && dt < end) return s + Number(it.amountInINR != null ? it.amountInINR : (it.amount || 0)); return s; }, 0); }
+
+    const endThis = new Date(today.getFullYear(), today.getMonth(), today.getDate()+1); // exclusive
+    const startThis = new Date(endThis - 7*oneDay);
+    const startPrev = new Date(startThis - 7*oneDay);
+    const endPrev = startThis;
+
+    const sumThis = sumInRange(startThis, endThis);
+    const sumPrev = sumInRange(startPrev, endPrev);
+
+    const alertEl = document.getElementById('weeklyAlert');
+    if(sumThis > sumPrev){
+      alertEl.innerHTML = `<div class="alert up">Your spending increased this week: ₹${sumThis.toFixed(2)} vs ₹${sumPrev.toFixed(2)} last week.</div>`;
+    } else if(sumThis < sumPrev){
+      alertEl.innerHTML = `<div class="alert down">Good job — your spending decreased this week: ₹${sumThis.toFixed(2)} vs ₹${sumPrev.toFixed(2)} last week.</div>`;
+    } else {
+      alertEl.innerHTML = `<div class="alert">No change in spending this week: ₹${sumThis.toFixed(2)} vs ₹${sumPrev.toFixed(2)}.</div>`;
+    }
+
+    // PIN lock integration (same behavior as main page)
+
+    // PIN lock integration (same behavior as main page)
+    const PIN_KEY = 'app_pin';
+    const pinOverlay = document.getElementById('pinLockOverlay');
+    const pinInput = pinOverlay ? pinOverlay.querySelector('#pinInput') : null;
+    const unlockBtn = pinOverlay ? pinOverlay.querySelector('#unlockBtn') : null;
+    const pinMsgEl = pinOverlay ? pinOverlay.querySelector('#pinMsg') : null;
+
+    async function sha256(text){ const enc=new TextEncoder(); const data=enc.encode(text); const hash=await crypto.subtle.digest('SHA-256', data); return Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join(''); }
+
+    function hasPin(){ return !!localStorage.getItem(PIN_KEY); }
+
+    function checkPinOnLoad(){ if(hasPin()){ pinOverlay.style.display='flex'; setTimeout(()=>pinInput.focus(),200); } else { pinOverlay.style.display='none'; } }
+
+    if(unlockBtn){ unlockBtn.addEventListener('click', async ()=>{ pinMsgEl.textContent=''; const entered=(pinInput.value||'').trim(); if(!entered){ pinMsgEl.textContent='Enter PIN'; return; } const stored = localStorage.getItem(PIN_KEY); if(!stored){ pinOverlay.style.display='none'; return; } const h = await sha256(entered); if(h===stored){ pinInput.value=''; pinOverlay.style.display='none'; } else { pinMsgEl.textContent='Incorrect PIN'; pinInput.value=''; pinInput.focus(); } });
+      pinInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter') unlockBtn.click(); });
+    }
+    checkPinOnLoad();
+  </script>
+</body>
+</html>

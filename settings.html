@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Settings - Expense Tracker</title>
+  <style>
+    :root{
+      --base-color: #310fee;
+      --bg1: #c8da96;
+      --bg2: #4aca64;
+      --card: #ffffff;
+      --card-border: rgba(99,130,180,0.08);
+      --accent: #310fee;
+      --accent-2: #03203b;
+      --accent-foreground: #ffffff;
+      --text-primary: #010a12;
+      --text-secondary: #234d71;
+      --muted: #010a12;
+      --muted-2: #666;
+      --danger: #ff0909;
+      --glass: rgb(238, 220, 220);
+    }
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Arial;margin:0;background:linear-gradient(135deg, var(--bg1), var(--bg2));color:var(--text-primary);transition:background-color 220ms ease, color 220ms ease}
+    .container{max-width:700px;margin:32px auto;padding:18px}
+    .card{background:var(--card);padding:16px;border-radius:10px;border:1px solid var(--card-border);transition:background-color 220ms ease, border-color 220ms ease}
+    h1{color:var(--accent);transition:color 220ms ease}
+    label{display:block;margin-top:10px;color:var(--text-secondary)}
+    input{padding:8px;border-radius:6px;border:1px solid var(--card-border);width:100%;background:var(--glass);color:var(--text-primary);transition:background-color 220ms ease, color 220ms ease}
+    button{margin-top:10px;padding:8px 12px;border-radius:8px;border:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:var(--accent-foreground);cursor:pointer;transition:background-color 220ms ease, color 220ms ease}
+    a{color:var(--accent);text-decoration:none}
+    .muted{color:var(--text-secondary);font-size:13px;transition:color 220ms ease}
+    /* dark theme */
+    body.dark{
+      --bg1: #06121a;
+      --bg2: #0b1620;
+      --card: #071826;
+      --card-border: rgba(255,255,255,0.04);
+      --accent: #7dd3fc;
+      --accent-2: #0b6475;
+      --accent-foreground: #081828;
+      --text-primary: #e6f7ff;
+      --text-secondary: #98c7d8;
+      --muted: #cfeaf5;
+      --muted-2: #7fa8b8;
+      --danger: #ff6b6b;
+      --glass: rgba(255,255,255,0.03);
+      color: var(--text-primary);
+      background:linear-gradient(135deg, var(--bg1), var(--bg2));
+    }
+  </style>
+</head>
+<body>
+  <!-- Shared Theme Manager -->
+  <script src="theme.js"></script>
+  <div class="container">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <a href="Minorproject.html" style="color:var(--accent)">← Back</a>
+      <div style="display:flex;gap:8px">
+        <input id="themeColorPicker" type="color" title="Pick accent color" value="#310fee" style="width:40px;height:40px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);padding:0;margin:0">
+        <button id="resetThemeBtn" style="margin:0;padding:8px 10px">Reset</button>
+        <button id="themeToggle" style="margin:0;padding:8px 10px">Toggle Theme</button>
+      </div>
+    </div>
+    <h1>Settings</h1>
+    <div class="card">
+      <h3>PIN Management</h3>
+      <div id="pinStatus" class="muted"></div>
+
+      <div id="setPinBox">
+        <label>Set PIN (choose 4-8 digits)</label>
+        <input id="newPin" type="password" inputmode="numeric" maxlength="8" placeholder="New PIN">
+        <button id="setPinBtn">Set PIN</button>
+      </div>
+
+      <div id="changePinBox" style="margin-top:12px">
+        <label>Change PIN</label>
+        <input id="curPin" type="password" inputmode="numeric" maxlength="8" placeholder="Current PIN">
+        <input id="chgPin" type="password" inputmode="numeric" maxlength="8" placeholder="New PIN">
+        <button id="changePinBtn">Change PIN</button>
+      </div>
+
+      <div id="removePinBox" style="margin-top:12px">
+        <label>Remove PIN (requires current PIN)</label>
+        <input id="rmPin" type="password" inputmode="numeric" maxlength="8" placeholder="Current PIN">
+        <button id="removePinBtn">Remove PIN</button>
+      </div>
+
+      <div id="pinMsg" class="muted" style="margin-top:10px;color:#b91c1c"></div>
+    </div>
+  </div>
+
+  <script>
+    const PIN_KEY = 'app_pin';
+    const pinStatus = document.getElementById('pinStatus');
+    const setPinBtn = document.getElementById('setPinBtn');
+    const changePinBtn = document.getElementById('changePinBtn');
+    const removePinBtn = document.getElementById('removePinBtn');
+    const pinMsg = document.getElementById('pinMsg');
+
+    async function sha256(text){ const enc=new TextEncoder(); const data=enc.encode(text); const hash=await crypto.subtle.digest('SHA-256', data); return Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join(''); }
+
+    function updateStatus(){ pinStatus.textContent = localStorage.getItem(PIN_KEY) ? 'PIN is set on this device.' : 'No PIN set.'; }
+    updateStatus();
+
+    setPinBtn.addEventListener('click', async ()=>{
+      pinMsg.textContent='';
+      const v = document.getElementById('newPin').value.trim();
+      if(!/^[0-9]{4,8}$/.test(v)){ pinMsg.textContent='PIN must be 4-8 digits'; return; }
+      const h = await sha256(v);
+      localStorage.setItem(PIN_KEY, h);
+      document.getElementById('newPin').value='';
+      pinMsg.style.color='green'; pinMsg.textContent='PIN set successfully'; updateStatus(); setTimeout(()=>pinMsg.textContent='',2000);
+    });
+
+    changePinBtn.addEventListener('click', async ()=>{
+      pinMsg.textContent='';
+      const cur = document.getElementById('curPin').value.trim();
+      const nw = document.getElementById('chgPin').value.trim();
+      if(!localStorage.getItem(PIN_KEY)){ pinMsg.textContent='No PIN set to change'; return; }
+      if(!cur || !nw){ pinMsg.textContent='Fill current and new PIN'; return; }
+      if(!/^[0-9]{4,8}$/.test(nw)){ pinMsg.textContent='New PIN must be 4-8 digits'; return; }
+      const hcur = await sha256(cur);
+      if(hcur !== localStorage.getItem(PIN_KEY)){ pinMsg.textContent='Current PIN incorrect'; return; }
+      const hn = await sha256(nw);
+      localStorage.setItem(PIN_KEY, hn);
+      document.getElementById('curPin').value=''; document.getElementById('chgPin').value='';
+      pinMsg.style.color='green'; pinMsg.textContent='PIN changed successfully'; updateStatus(); setTimeout(()=>pinMsg.textContent='',2000);
+    });
+
+    removePinBtn.addEventListener('click', async ()=>{
+      pinMsg.textContent='';
+      const cur = document.getElementById('rmPin').value.trim();
+      if(!localStorage.getItem(PIN_KEY)){ pinMsg.textContent='No PIN set'; return; }
+      if(!cur){ pinMsg.textContent='Enter current PIN'; return; }
+      const hcur = await sha256(cur);
+      if(hcur !== localStorage.getItem(PIN_KEY)){ pinMsg.textContent='Current PIN incorrect'; return; }
+      localStorage.removeItem(PIN_KEY);
+      document.getElementById('rmPin').value='';
+      pinMsg.style.color='green'; pinMsg.textContent='PIN removed'; updateStatus(); setTimeout(()=>pinMsg.textContent='',2000);
+    });
+
+    // Initialize theme on page load
+    ThemeManager.init();
+    ThemeManager.watchStorageChanges();
+    ThemeManager.updateColorPickerUI(document.getElementById('themeColorPicker'));
+
+    // Theme controls
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      ThemeManager.toggleThemeMode();
+    });
+
+    document.getElementById('themeColorPicker').addEventListener('input', (e) => {
+      ThemeManager.applyThemeColor(e.target.value, true);
+    });
+
+    document.getElementById('resetThemeBtn').addEventListener('click', () => {
+      ThemeManager.resetTheme();
+      ThemeManager.updateColorPickerUI(document.getElementById('themeColorPicker'));
+    });
+  </script>
+</body>
+</html>
